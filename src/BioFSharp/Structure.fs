@@ -467,10 +467,80 @@ module Structure =
         /// Torsion angle CA-C-N(i+1)-CA(i+1) of the peptide bond to the next residue in degrees, None at the chain end and before a chain break
         Omega   : float option
     }
-
+    
     let private tryAtom (name: string) (residue: Residue) =
         residue.Atoms
         |> Array.tryFind (fun atom -> (AtomName.toString atom.Name).Trim() = name)
+        
+    /// <summary>
+    /// The side-chain torsion angles of a residue.
+    /// </summary>
+    type SideChainTorsions = {
+        /// The residue
+        Residue : Residue
+        /// Torsion angle N-CA-CB-XG in degrees
+        Chi1    : float option
+        /// Torsion angle CA-CB-XG-XD in degrees
+        Chi2    : float option
+        /// Torsion angle CB-XG-XD-XE in degrees
+        Chi3    : float option
+        /// Torsion angle XG-XD-XE-XZ in degrees
+        Chi4    : float option
+        /// Torsion angle CD-NE-CZ-NH1 of arginine in degrees
+        Chi5    : float option
+    }
+
+    let private sideChainAtoms =
+        dict [
+            "ARG", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD" ]; [ "CB"; "CG"; "CD"; "NE" ]; [ "CG"; "CD"; "NE"; "CZ" ]; [ "CD"; "NE"; "CZ"; "NH1" ] ]
+            "ASN", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "OD1" ] ]
+            "ASP", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "OD1" ] ]
+            "CYS", [ [ "N"; "CA"; "CB"; "SG" ] ]
+            "GLN", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD" ]; [ "CB"; "CG"; "CD"; "OE1" ] ]
+            "GLU", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD" ]; [ "CB"; "CG"; "CD"; "OE1" ] ]
+            "HIS", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "ND1" ] ]
+            "ILE", [ [ "N"; "CA"; "CB"; "CG1" ]; [ "CA"; "CB"; "CG1"; "CD1" ] ]
+            "LEU", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD1" ] ]
+            "LYS", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD" ]; [ "CB"; "CG"; "CD"; "CE" ]; [ "CG"; "CD"; "CE"; "NZ" ] ]
+            "MET", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "SD" ]; [ "CB"; "CG"; "SD"; "CE" ] ]
+            "MSE", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "SE" ]; [ "CB"; "CG"; "SE"; "CE" ] ]
+            "PHE", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD1" ] ]
+            "PRO", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD" ] ]
+            "SER", [ [ "N"; "CA"; "CB"; "OG" ] ]
+            "THR", [ [ "N"; "CA"; "CB"; "OG1" ] ]
+            "TRP", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD1" ] ]
+            "TYR", [ [ "N"; "CA"; "CB"; "CG" ]; [ "CA"; "CB"; "CG"; "CD1" ] ]
+            "VAL", [ [ "N"; "CA"; "CB"; "CG1" ] ]
+        ]
+
+    /// <summary>
+    /// Computes the side-chain torsion angles chi1 to chi5 of a residue, using the standard atom names of the amino acids (and selenomethionine, MSE).
+    /// An angle is None if the residue type has no such angle (e.g. alanine, glycine, ligands) or one of its atoms is missing.
+    /// For symmetric groups (e.g. OD1/OD2 of aspartate, CD1/CD2 of phenylalanine), the angle uses the atom named first, so it depends on the atom naming of the file.
+    /// Use the first atom for atoms with alternate locations
+    /// </summary>
+    /// <param name="residue">The residue</param>
+    /// <returns>The side-chain torsions of the residue</returns>
+    let sideChainTorsions (residue: Residue) =
+        let definitions =
+            match sideChainAtoms.TryGetValue residue.Name with
+            | true, definitions -> definitions
+            | _ -> []
+        let chi n =
+            match List.tryItem (n - 1) definitions with
+            | Some [ a; b; c; d ] ->
+                match tryAtom a residue, tryAtom b residue, tryAtom c residue, tryAtom d residue with
+                | Some a, Some b, Some c, Some d -> Some (dihedral a b c d)
+                | _ -> None
+            | _ -> None
+        {
+            Residue = residue
+            Chi1    = chi 1
+            Chi2    = chi 2
+            Chi3    = chi 3
+            Chi4    = chi 4
+            Chi5    = chi 5
+        }
 
     /// <summary>
     /// Computes the backbone torsion angles phi, psi, and omega for each polymer residue of a chain (IsPolymer).

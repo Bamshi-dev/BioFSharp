@@ -339,7 +339,50 @@ module StructureTests =
                 Expect.floatClose Accuracy.high (Structure.rmsd a b) 1.0 "Atoms shifted by 1 should have an RMSD of 1"
                 Expect.throwsT<System.ArgumentException> (fun () -> Structure.rmsd a [| atomAt (0., 0., 0.) |] |> ignore) "Different numbers of atoms should fail"
             )
+            
+            testCase "Side-chain torsion of a serine" (fun () ->
+                let atom name position = { atomAt position with Name = PDB.AtomName.ofString name }
+                let serine : Structure.Residue =
+                    {
+                        Name            = "SER"
+                        SequenceNumber  = 1
+                        InsertionCode   = ""
+                        IsHetero        = false
+                        IsPolymer       = true
+                        Atoms           = [| atom " N  " (1., 0., 0.); atom " CA " (0., 0., 0.); atom " CB " (0., 0., 1.); atom " OG " (0., 1., 1.) |]
+                    }
+                let actual = Structure.sideChainTorsions serine
+                Expect.floatClose Accuracy.high (Option.get actual.Chi1) 90.0 "Chi1 of N-CA-CB-OG should be 90 degrees"
+                Expect.equal [ actual.Chi2; actual.Chi3; actual.Chi4; actual.Chi5 ] [ None; None; None; None ] "Serine has no chi2 to chi5"
+            )
 
+            testCase "Side-chain torsions of HasA" (fun () ->
+                let residues = (parse HasA).Models.[0].Chains.[0].Residues
+                let count (t: Structure.SideChainTorsions) = [ t.Chi1; t.Chi2; t.Chi3; t.Chi4; t.Chi5 ] |> List.filter Option.isSome |> List.length
+                let actual =
+                    residues
+                    |> Array.filter (fun r -> r.IsPolymer && not (r.Name = "LYS" && r.SequenceNumber = 141))
+                    |> Array.map Structure.sideChainTorsions
+                    |> Array.groupBy (fun t -> t.Residue.Name)
+                    |> Array.map (fun (name, torsions) -> name, torsions |> Array.map count |> Array.distinct)
+                    |> Array.sortBy fst
+                let expected =
+                    [|
+                        "ALA", [| 0 |]; "ARG", [| 5 |]; "ASN", [| 2 |]; "ASP", [| 2 |]; "GLN", [| 3 |]; "GLU", [| 3 |]; "GLY", [| 0 |]
+                        "HIS", [| 2 |]; "ILE", [| 2 |]; "LEU", [| 2 |]; "LYS", [| 4 |]; "MET", [| 3 |]; "PHE", [| 2 |]; "PRO", [| 2 |]
+                        "SER", [| 1 |]; "THR", [| 1 |]; "TRP", [| 2 |]; "TYR", [| 2 |]; "VAL", [| 1 |]
+                    |]
+                Expect.equal actual expected "Each amino acid should have its number of side-chain torsions"
+                let heme = residues |> Array.find (fun r -> r.Name = "HEM") |> Structure.sideChainTorsions
+                Expect.isNone heme.Chi1 "A ligand should have no side-chain torsions"
+            )
+
+            testCase "Side-chain torsions with missing atoms" (fun () ->
+                let lysine = (parse HasA).Models.[0].Chains.[0].Residues |> Array.find (fun r -> r.Name = "LYS" && r.SequenceNumber = 141)
+                let actual = Structure.sideChainTorsions lysine
+                Expect.equal [ actual.Chi1; actual.Chi2; actual.Chi3; actual.Chi4; actual.Chi5 ] [ None; None; None; None; None ] "LYS 141 has no atoms after CB, so it should have no side-chain torsions"
+            )
+            
             testCase "Superposition of a triangle" (fun () ->
                 let reference = [| atomAt (0., 0., 0.); atomAt (1., 0., 0.); atomAt (0., 1., 0.) |]
                 let mobile = [| atomAt (5., 5., 5.); atomAt (5., 6., 5.); atomAt (4., 5., 5.) |]
