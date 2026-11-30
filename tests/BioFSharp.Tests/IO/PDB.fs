@@ -38,7 +38,30 @@ module PDBTests =
                     })
                 Expect.equal actual expected "PDB.tryParseCoordinateLine did not return the correct ATOM record"
             )
+            
+            testCase "ATOM without occupancy and temperature factor" (fun _ ->
+                match PDB.tryParseCoordinateLine atomWithoutOccupancy with
+                | Some (PDB.Coordinate.Atom atom) ->
+                    Expect.equal (atom.Occupancy, atom.TemperatureFactor) (1.0, 0.0) "Empty occupancy and temperature factor should be read as 1.0 and 0.0"
+                    Expect.equal atom.ElementSymbol "N" "Element symbol was not equal"
+                | other -> failwithf "Expected an ATOM record, got %A" other
+            )
 
+            testCase "ATOM ending after the coordinates" (fun _ ->
+                match PDB.tryParseCoordinateLine atomEndingAfterCoordinates with
+                | Some (PDB.Coordinate.Atom atom) ->
+                    Expect.equal (atom.X, atom.Y, atom.Z) (-6.466, 12.036, -10.348) "Coordinates were not equal"
+                    Expect.equal (atom.Occupancy, atom.TemperatureFactor, atom.ElementSymbol) (1.0, 0.0, "") "Missing fields should get default values"
+                | other -> failwithf "Expected an ATOM record, got %A" other
+            )
+
+            testCase "HETATM without temperature factor" (fun _ ->
+                match PDB.tryParseCoordinateLine hetatmWithoutTemperatureFactor with
+                | Some (PDB.Coordinate.HetAtom atom) ->
+                    Expect.equal (atom.Occupancy, atom.TemperatureFactor) (0.5, 0.0) "An empty temperature factor should be read as 0.0"
+                | other -> failwithf "Expected a HETATM record, got %A" other
+            )
+            
             testCase "ATOM singleton roundtrip" (fun () ->
                 let actual =
                     [atomSingleton]

@@ -7,7 +7,10 @@ module PDB =
 
     module ActivePatterns =
         
-        
+        /// Parses a number or returns the default value if the field is empty or missing
+        let private floatOrDefault (defaultValue: float) (field: string) =
+            if field.Trim() = "" then defaultValue else float field
+            
         let (|ATOM|_|) (line:string) = 
             if line.StartsWith "ATOM" then
                 let serialNumber                = line.[6..10]  .Trim() |> int
@@ -20,8 +23,8 @@ module PDB =
                 let x                           = line.[30..37] .Trim() |> float
                 let y                           = line.[38..45] .Trim() |> float
                 let z                           = line.[46..53] .Trim() |> float
-                let occupancy                   = line.[54..59] .Trim() |> float
-                let temperatureFactor           = line.[60..65] .Trim() |> float
+                let occupancy                   = line.[54..59] |> floatOrDefault 1.0
+                let temperatureFactor           = line.[60..65] |> floatOrDefault 0.0
                 let segmentIdentifier           = line.[72..75] .Trim() 
                 let elementSymbol               = line.[76..77] .Trim() 
                 let charge                      = line.[78..79] .Trim() 
@@ -59,8 +62,8 @@ module PDB =
                 let x                           = line.[30..37] .Trim() |> float
                 let y                           = line.[38..45] .Trim() |> float
                 let z                           = line.[46..53] .Trim() |> float
-                let occupancy                   = line.[54..59] .Trim() |> float
-                let temperatureFactor           = line.[60..65] .Trim() |> float
+                let occupancy                   = line.[54..59] |> floatOrDefault 1.0
+                let temperatureFactor           = line.[60..65] |> floatOrDefault 0.0
                 let segmentIdentifier           = line.[72..75] .Trim() 
                 let elementSymbol               = line.[76..77] .Trim() 
                 let charge                      = line.[78..79] .Trim() 

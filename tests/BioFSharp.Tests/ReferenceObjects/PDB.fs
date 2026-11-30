@@ -5,6 +5,12 @@ module PDB =
     open BioFSharp.FileFormats.PDB
 
     let atomSingleton = """ATOM   1058  N   ARG A 141      -6.466  12.036 -10.348  7.00 19.11           N  """
+    
+    let atomWithoutOccupancy = """ATOM   1058  N   ARG A 141      -6.466  12.036 -10.348                       N  """
+
+    let atomEndingAfterCoordinates = """ATOM   1058  N   ARG A 141      -6.466  12.036 -10.348"""
+
+    let hetatmWithoutTemperatureFactor = """HETATM 1109  CAD HEM A   1       7.618   5.696 -20.432  0.50                 C  """
 
     let atomSequence = TestingUtils.readEmbeddedDocument "ATOMSequence.txt"
 
