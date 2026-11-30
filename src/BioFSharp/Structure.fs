@@ -20,7 +20,7 @@ module Structure =
         InsertionCode   : string
         /// True if the residue was read from HETATM records
         IsHetero        : bool
-        /// True if the residue belongs to the polymer of its chain, i.e.
+        /// True if the residue belongs to the polymer of its chain, i.e. it comes before the TER record of the chain
         /// Modified residues such as selenomethionine (MSE) can be both hetero and part of the polymer
         IsPolymer       : bool
         /// Atoms of the residue in file order
@@ -275,6 +275,29 @@ module Structure =
         let dz = a.Z - b.Z
         sqrt (dx * dx + dy * dy + dz * dz)
 
+    /// <summary>
+    /// Returns the chemical element of an atom in upper case (e.g. "C", "FE", "H").
+    ///
+    /// Uses the element column (77-78) when it is present.
+    /// Otherwise, the element is derived from the atom name (columns 13-16) by the PDB alignment rules:
+    /// a name starting with a space has a one-letter element in column 14 (" CA " is carbon),
+    /// a name starting with a digit is a hydrogen ("1HG2"),
+    /// a four-character name starting with H is a hydrogen ("HG21"),
+    /// and any other name has a two-letter element in columns 13-14 ("FE  ", "CA  " is calcium).
+    /// </summary>
+    /// <param name="atom">The atom</param>
+    /// <returns>The element symbol</returns>
+    let element (atom: Atom) =
+        let symbol = atom.ElementSymbol.Trim()
+        if symbol <> "" then
+            symbol.ToUpperInvariant()
+        else
+            let name = AtomName.toString atom.Name
+            if name.[0] = ' ' then name.[1..1].ToUpperInvariant()
+            elif System.Char.IsDigit name.[0] then "H"
+            elif name.[0] = 'H' && name.[3] <> ' ' then "H"
+            else name.[0..1].Trim().ToUpperInvariant()
+            
     /// <summary>
     /// Returns all atoms of a model, ordered by chain and residue.
     /// </summary>

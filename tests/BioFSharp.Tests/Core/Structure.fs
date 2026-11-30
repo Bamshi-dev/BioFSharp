@@ -163,6 +163,26 @@ module StructureTests =
             testCase "Distance" (fun () ->
                 Expect.floatClose Accuracy.high (Structure.distance (atomAt (0., 0., 0.)) (atomAt (3., 4., 0.))) 5.0 "Distance of (0,0,0) and (3,4,0) should be 5"
             )
+            
+            testCase "Element" (fun () ->
+                let element (name: string) (symbol: string) = Structure.element { atomAt (0., 0., 0.) with Name = PDB.AtomName.ofString name; ElementSymbol = symbol }
+                let cases =
+                    [
+                        " N  ", "N",  "N"
+                        "HG21", "H",  "H"
+                        "HG21", "",   "H"
+                        " HG2", "",   "H"
+                        "1HG2", "",   "H"
+                        " CA ", "",   "C"
+                        "CA  ", "",   "CA"
+                        "FE  ", "",   "FE"
+                        "HG  ", "",   "HG"
+                        "CA  ", "Ca", "CA"
+                    ]
+                for (name, symbol, expected) in cases do
+                    Expect.equal (element name symbol) expected $"Element of atom name \"{name}\" with element column \"{symbol}\" was not equal"
+            )
+                        
 
             testCase "Brute force neighbor search" (fun () ->
                 let actual = Structure.NeighborSearch.bruteForce 1.5 neighborAtoms
