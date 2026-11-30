@@ -354,7 +354,29 @@ module StructureTests =
                     let actual = Structure.superpose reference mobile
                     Expect.floatClose { absolute = 1e-9; relative = 0.0 } (Structure.rmsd reference actual) 0.0 $"A copy rotated by {angles} should fit exactly"
             )
+            
+            testCase "Superposition applied to all atoms" (fun () ->
+                let reference = Structure.atoms (parse HasA).Models.[0]
+                let mobile = reference |> Array.map (rotate (0.7, -1.2, 2.5) (10., -20., 5.))
+                let transform = Structure.superposition (reference |> Array.filter alphaCarbons) (mobile |> Array.filter alphaCarbons)
+                let actual = mobile |> Array.map transform
+                Expect.floatClose { absolute = 1e-9; relative = 0.0 } (Structure.rmsd reference actual) 0.0 "The transformation found from the alpha carbons should move all atoms back"
+            )
 
+            testCase "Superposition on a rigid core" (fun () ->
+                let isCore (a: PDB.Atom) = a.ResidueSequenceNumber < 170
+                let reference = Structure.atoms (parse HasA).Models.[0] |> Array.filter alphaCarbons
+                let mobile =
+                    reference
+                    |> Array.map (fun a -> if isCore a then a else { a with X = a.X + 5.0 })
+                    |> Array.map (rotate (0.7, -1.2, 2.5) (10., -20., 5.))
+                let transform = Structure.superposition (reference |> Array.filter isCore) (mobile |> Array.filter isCore)
+                let actual = mobile |> Array.map transform
+                let rmsdOf predicate = Structure.rmsd (reference |> Array.filter predicate) (actual |> Array.filter predicate)
+                Expect.floatClose { absolute = 1e-9; relative = 0.0 } (rmsdOf isCore) 0.0 "The core should fit exactly"
+                Expect.floatClose { absolute = 1e-9; relative = 0.0 } (rmsdOf (isCore >> not)) 5.0 "The moved tail should keep its displacement of 5"
+            )
+            
             testCase "Superposition does not mirror" (fun () ->
                 let reference = Structure.atoms (parse HasA).Models.[0] |> Array.filter alphaCarbons
                 let mirrored = reference |> Array.map (fun a -> { a with X = -a.X })

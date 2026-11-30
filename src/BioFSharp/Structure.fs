@@ -556,15 +556,16 @@ module Structure =
         Array.init 4 (fun k -> v.[k, largest])
 
     /// <summary>
-    /// Moves and rotates atoms onto matching reference atoms so that their RMSD is minimal.
+    /// Finds the rotation and translation that move atoms onto matching reference atoms with minimal RMSD, and returns them as a function that can be applied to any atom.
+    /// This allows superposing on a subset of atoms (e.g. the alpha carbons of a rigid core) and then moving a whole structure.
     /// Uses the quaternion method (Horn, 1987): the optimal rotation is the eigenvector of the largest eigenvalue of a 4 x 4 matrix
     /// Only proper rotations are used, so a structure is never mirrored.
     /// </summary>
     /// <param name="reference">The atoms to superpose onto</param>
-    /// <param name="mobile">The atoms to move, where mobile[i] corresponds to reference[i]</param>
-    /// <returns>A copy of the mobile atoms with moved coordinates</returns>
+    /// <param name="mobile">The atoms to fit, where mobile[i] corresponds to reference[i]</param>
+    /// <returns>A function that returns a copy of an atom with moved coordinates</returns>
     /// <exception cref="System.ArgumentException">If the arrays differ in length or are empty</exception>
-    let superpose (reference: Atom []) (mobile: Atom []) =
+    let superposition (reference: Atom []) (mobile: Atom []) : Atom -> Atom =
         if reference.Length <> mobile.Length then invalidArg (nameof mobile) "Both atom arrays must have the same length."
         if reference.Length = 0 then invalidArg (nameof reference) "The atom arrays must not be empty."
         let (rx, ry, rz) = centroid reference
@@ -597,11 +598,20 @@ module Structure =
                 [ 2.0 * (q1*q2 + q0*q3);         q0*q0 - q1*q1 + q2*q2 - q3*q3; 2.0 * (q2*q3 - q0*q1)         ]
                 [ 2.0 * (q1*q3 - q0*q2);         2.0 * (q2*q3 + q0*q1);         q0*q0 - q1*q1 - q2*q2 + q3*q3 ]
             ]
-        mobile
-        |> Array.map (fun atom ->
+        fun atom ->
             let x, y, z = atom.X - mx, atom.Y - my, atom.Z - mz
             { atom with
                 X = r.[0, 0] * x + r.[0, 1] * y + r.[0, 2] * z + rx
                 Y = r.[1, 0] * x + r.[1, 1] * y + r.[1, 2] * z + ry
                 Z = r.[2, 0] * x + r.[2, 1] * y + r.[2, 2] * z + rz }
-        )
+
+    /// <summary>
+    /// Moves and rotates atoms onto matching reference atoms so that their RMSD is minimal.
+    /// Only proper rotations are used, so a structure is never mirrored.
+    /// </summary>
+    /// <param name="reference">The atoms to superpose onto</param>
+    /// <param name="mobile">The atoms to move, where mobile[i] corresponds to reference[i]</param>
+    /// <returns>A copy of the mobile atoms with moved coordinates</returns>
+    /// <exception cref="System.ArgumentException">If the arrays differ in length or are empty</exception>
+    let superpose (reference: Atom []) (mobile: Atom []) =
+        mobile |> Array.map (superposition reference mobile)
