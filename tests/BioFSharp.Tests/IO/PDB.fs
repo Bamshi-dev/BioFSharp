@@ -55,6 +55,13 @@ module PDBTests =
                 | other -> failwithf "Expected an ATOM record, got %A" other
             )
 
+            testCase "ATOM with coordinates without decimals, with a plus sign, and without leading digit" (fun _ ->
+                match PDB.tryParseCoordinateLine atomWithOtherNumberForms with
+                | Some (PDB.Coordinate.Atom atom) ->
+                    Expect.equal (atom.X, atom.Y, atom.Z) (-6.0, 12.036, 0.5) "Coordinates were not equal"
+                | other -> failwithf "Expected an ATOM record, got %A" other
+            )
+                        
             testCase "HETATM without temperature factor" (fun _ ->
                 match PDB.tryParseCoordinateLine hetatmWithoutTemperatureFactor with
                 | Some (PDB.Coordinate.HetAtom atom) ->
