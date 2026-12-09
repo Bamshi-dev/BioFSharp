@@ -277,10 +277,8 @@ module PDB =
 
     let readDBREFs (path: string) =
         path
-        |> File.ReadAllLines 
-        |> Seq.choose (fun x -> match x with | ActivePatterns.DBREF d -> Some d | _ -> None)
+        |> File.ReadLines
 
     let readCoordinates (path: string) =
         path
-        |> File.ReadAllLines 
-        |> Seq.choose tryParseCoordinateLine
+        |> File.ReadLines
