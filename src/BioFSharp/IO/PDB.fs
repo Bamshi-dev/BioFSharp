@@ -69,7 +69,7 @@ module PDB =
             | ValueSome value -> value
             | ValueNone -> line.[first..last] |> floatOrDefault defaultValue
                 /// Recently read texts. Equal texts share one string, and the fixed size keeps the memory bounded.
-                /// 
+
         let private texts : string [] = Array.zeroCreate 4096
 
         /// Returns the text of the columns first to last (zero-based, inclusive), or the equal string read before
