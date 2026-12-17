@@ -10,28 +10,14 @@ index: 6
 (*** hide ***)
 
 (*** condition: prepare ***)
-#r "nuget: FSharpAux, 1.1.0"
-#r "nuget: FSharpAux.IO, 1.1.0"
-#r "nuget: FSharp.Stats, 0.4.3"
-#r "nuget: Plotly.NET, 2.0.0-preview.18"
+#r "nuget: FSharpAux, 2.1.0"
+#r "nuget: FSharpAux.IO, 2.1.0"
+#r "nuget: DynamicObj, 7.0.1"
 #r "../src/BioFSharp/bin/Release/netstandard2.0/BioFSharp.dll"
-#r "../src/BioFSharp.IO/bin/Release/netstandard2.0/BioFSharp.IO.dll"
-#r "../src/BioFSharp.BioContainers/bin/Release/netstandard2.0/BioFSharp.BioContainers.dll"
-#r "../src/BioFSharp.ML/bin/Release/netstandard2.0/BioFSharp.ML.dll"
-#r "../src/BioFSharp.Stats/bin/Release/netstandard2.0/BioFSharp.Stats.dll"
 
 (*** condition: ipynb ***)
 #if IPYNB
-#r "nuget: FSharpAux, 1.1.0"
-#r "nuget: FSharpAux.IO, 1.1.0"
-#r "nuget: FSharp.Stats, 0.4.3"
-#r "nuget: Plotly.NET, 2.0.0-preview.18"
-#r "nuget: Plotly.NET.Interactive, 2.0.0-preview.18"
 #r "nuget: BioFSharp, {{fsdocs-package-version}}"
-#r "nuget: BioFSharp.IO, {{fsdocs-package-version}}"
-#r "nuget: BioFSharp.BioContainers, {{fsdocs-package-version}}"
-#r "nuget: BioFSharp.ML, {{fsdocs-package-version}}"
-#r "nuget: BioFSharp.Stats, {{fsdocs-package-version}}"
 #endif // IPYNB
 
 (**
@@ -126,7 +112,7 @@ Coordinates before the first `MODEL` record belong to model 1, so files without 
 *)
 
 let structure = Structure.read path
-let model = structure.Models.[0]
+let model = structure.Models[0]
 
 model.Chains |> Array.map (fun chain -> chain.Identifier, chain.Residues.Length)
 (***include-it***)
@@ -147,7 +133,7 @@ residues
 `Structure.residues` returns all residues of a model and `Structure.atoms` all atoms, both ordered by chain.
 *)
 
-let firstResidue = residues.[0]
+let firstResidue = residues[0]
 
 firstResidue.Name, firstResidue.SequenceNumber, firstResidue.Atoms |> Array.map (fun atom -> AtomName.toString atom.Name)
 (***include-it***)
@@ -264,7 +250,7 @@ Structure.angle (atomOf " N  " firstResidue) (atomOf " CA " firstResidue) (atomO
 An angle is `None` when one of its atoms is missing, at the start or end of the chain, and at chain breaks, i.e. when the C of one residue and the N of the next are more than 2.0 Angstrom apart.
 *)
 
-let backbone = Structure.backboneTorsions model.Chains.[0]
+let backbone = Structure.backboneTorsions model.Chains[0]
 
 backbone
 |> Array.take 3
